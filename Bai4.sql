@@ -11,16 +11,16 @@ CREATE PROCEDURE GetPatientDebt(
 )
 BEGIN
     -- Mặc định giá trị ban đầu
+    declare v_found int default 0;
     SET p_total_debt = 0;
 
     -- 1. Chặn Kịch bản 1: Cả hai đều trống
     IF p_patient_id IS NULL AND (p_phone IS NULL OR p_phone = '') THEN
         SET p_status_message = 'Lỗi: Vui lòng nhập ID hoặc Số điện thoại để tra cứu.';
-    
     ELSE
         -- 2. Thực hiện truy vấn tìm kiếm
         -- Ưu tiên tìm theo ID trước, sau đó mới đến Phone
-        SELECT i.total_due INTO p_total_debt
+        SELECT i.total_due, 1 INTO p_total_debt, v_found
         FROM Patients p
         JOIN Patient_Invoices i ON p.patient_id = i.patient_id
         WHERE (p_patient_id IS NOT NULL AND p.patient_id = p_patient_id)
@@ -28,7 +28,7 @@ BEGIN
         LIMIT 1;
 
         -- 3. Kiểm tra kết quả (Xử lý Kịch bản 2)
-        IF FOUND_ROWS() > 0 THEN
+        IF v_found = 1 THEN
             SET p_status_message = 'Tìm thấy thông tin công nợ.';
         ELSE
             SET p_total_debt = 0;
